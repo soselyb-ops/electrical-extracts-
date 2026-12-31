@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>منظومة المستخلصات - الأعمال الكهربائية</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #1f3c88;
+      --primary-dark: #152b63;
+      --accent: #217346;
+      --success: #28a745;
+      --danger: #dc3545;
+      --warning: #d97706;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --light-blue: #e9eff7;
+    }
+
+    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 16px 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header .subtitle { font-size: 0.85rem; opacity: 0.9; }
+    .backup-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .container { max-width: 1200px; margin: 16px auto; padding: 0 14px 60px; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      flex: 1; min-width: 140px; padding: 12px 10px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      font-size: 0.95rem; font-weight: bold; border-radius: 8px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--card); border-radius: 10px; padding: 18px;
+      margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); border: 1px solid #e2e8f0;
+    }
+    .card h2 {
+      margin: 0 0 14px; font-size: 1.1rem; color: var(--primary);
+      border-bottom: 2px solid var(--light-blue); padding-bottom: 8px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+
+    .form-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    label { font-size: 0.9rem; font-weight: bold; color: #334155; }
+    input[type="text"], input[type="number"], input[type="date"], select, textarea {
+      padding: 11px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      font-size: 16px; /* Prevents mobile zoom and ensures smooth keyboard opening */
+      background: #fff;
+      color: var(--text);
+      width: 100%;
+      -webkit-user-select: text;
+      user-select: text;
+      touch-action: manipulation;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(31,60,136,0.12);
+    }
+
+    .btn {
+      padding: 10px 16px; border: none; border-radius: 7px; font-size: 0.95rem;
+      font-weight: bold; cursor: pointer; display: inline-flex; align-items: center;
+      justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-excel { background: var(--accent); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-light { background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.4); }
+    .btn-sm { padding: 6px 10px; font-size: 0.82rem; }
+    .btn-block { width: 100%; }
+
+    .status-strip {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between;
+      align-items: center;
+      background: var(--light-blue); border: 1px solid #c7d6ec; border-radius: 8px;
+      padding: 10px 14px; margin-bottom: 14px; font-size: 0.9rem;
+    }
+
+    .eng-badge {
+      background: var(--warning); color: #fff; padding: 3px 10px;
+      border-radius: 20px; font-size: 0.82rem; font-weight: bold;
+    }
+
+    .site-info-banner {
+      background: var(--light-blue); border: 1px solid var(--primary); border-radius: 8px;
+      padding: 14px 16px; margin-bottom: 14px; display: flex; flex-wrap: wrap;
+      justify-content: space-between; gap: 10px;
+    }
+    .site-info-banner .info-item { font-weight: bold; color: var(--primary-dark); }
+    .site-info-banner .info-item span { font-weight: normal; color: var(--text); }
+
+    .checkbox-grid {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px;
+      padding: 10px; background: #f8fafc; border: 1px solid var(--border); border-radius: 7px;
+    }
+    .checkbox-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px; background: #fff; border: 1px solid var(--border);
+      border-radius: 6px; font-size: 0.9rem; font-weight: normal; cursor: pointer;
+    }
+    .checkbox-chip input { width: auto; margin: 0; }
+
+    .table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; background: #fff; }
+    th, td { padding: 10px 12px; text-align: center; border-bottom: 1px solid #e2e8f0; font-size: 0.92rem; }
+    th { background: var(--primary); color: #fff; white-space: nowrap; }
+
+    .total-bar {
+      background: var(--primary); color: #fff; padding: 14px 18px; border-radius: 8px;
+      margin-top: 14px; display: flex; flex-wrap: wrap; justify-content: space-between;
+      font-size: 1.1rem; font-weight: bold;
+    }
+
+    .list-items { list-style: none; padding: 0; margin: 12px 0 0; }
+    .list-items li {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      padding: 12px; border: 1px solid #e2e8f0; border-radius: 7px;
+      margin-bottom: 8px; background: #f8fafc; gap: 8px;
+    }
+    .li-info { flex: 1; min-width: 180px; }
+    .li-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      display: inline-block; background: var(--light-blue); color: var(--primary-dark);
+      padding: 2px 8px; border-radius: 12px; font-size: 0.78rem; font-weight: bold; margin: 2px 2px 0 0;
+    }
+    .empty-msg { text-align: center; color: var(--muted); padding: 20px; }
+
+    .share-box {
+      background: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 8px;
+      padding: 12px; margin-top: 12px;
+    }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 20px; background: #0f172a; color: #fff;
+      padding: 12px 18px; border-radius: 8px; opacity: 0; pointer-events: none;
+      transition: opacity 0.25s; z-index: 1000;
+    }
+    .toast.show { opacity: 1; }
+
+    @media print {
+      header, .tabs, .no-print { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; border: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>منظومة المستخلصات - الأعمال الكهربائية</h1>
+      <div class="subtitle" id="headerSubtitle">واجهة الإدارة الكاملة: المواقع، المهندسين، وتوزيع الصلاحيات</div>
+    </div>
+    <div class="backup-bar no-print">
+      <button class="btn btn-light btn-sm" onclick="exportBackup()">نسخة احتياطية JSON</button>
+      <label class="btn btn-light btn-sm" style="margin:0; cursor:pointer;">
+        استعادة نسخة
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
+      </label>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="status-strip no-print">
+      <div id="countsBar">المواقع: <strong id="countSites">0</strong> | المهندسين: <strong id="countEngs">0</strong> | البنود: <strong id="countItems">0</strong></div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span id="roleBadge"></span>
+        <span id="saveStatus">الحفظ التلقائي: جاهز</span>
+      </div>
+    </div>
+
+    <div class="tabs no-print">
+      <button class="tab-btn active" id="btn-tab-daily" onclick="switchTab('daily', this)">إضافة البنود اليومية</button>
+      <button class="tab-btn" id="btn-tab-extract" onclick="switchTab('extract', this)">عرض المستخلص والتصدير</button>
+      <button class="tab-btn" id="btn-tab-settings" onclick="switchTab('settings', this)">إدارة المواقع والمهندسين</button>
+    </div>
+
+    <!-- تبويب 1: البنود اليومية -->
+    <div id="tab-daily" class="tab-panel active">
+      <div class="card">
+        <h2>تسجيل بند عمل كهربائي يومي</h2>
+
+        <div class="grid-3">
+          <div class="form-group">
+            <label for="dailySite">الموقع</label>
+            <select id="dailySite"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="dailyEng">المهندس</label>
+            <select id="dailyEng"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="dailyDate">التاريخ</label>
+            <input type="date" id="dailyDate" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="dailyDesc">وصف البند</label>
+          <input type="text" id="dailyDesc" inputmode="text" autocomplete="off" placeholder="مثال: تأسيس وتمديد نقاط إنارة، سحب كابل 3x2.5..." />
+        </div>
+
+        <div class="grid-4">
+          <div class="form-group">
+            <label for="dailyUnit">الوحدة</label>
+            <select id="dailyUnit">
+              <option value="نقطة">نقطة</option>
+              <option value="متر طولي">متر طولي</option>
+              <option value="لوحة">لوحة</option>
+              <option value="قطعة">قطعة</option>
+              <option value="مجموعة">مجموعة</option>
+              <option value="مقطوعية">مقطوعية</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="dailyQty">الكمية</label>
+            <input type="number" id="dailyQty" inputmode="decimal" step="any" min="0" placeholder="0" oninput="updateLiveTotal()" />
+          </div>
+          <div class="form-group">
+            <label for="dailyPrice">سعر الوحدة (د.ل)</label>
+            <input type="number" id="dailyPrice" inputmode="decimal" step="any" min="0" placeholder="0.00" oninput="updateLiveTotal()" />
+          </div>
+          <div class="form-group">
+            <label>الإجمالي التلقائي</label>
+            <input type="text" id="dailyLiveTotal" value="0.00 د.ل" readonly style="background:#f1f5f9; font-weight:bold; color:var(--primary);" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="dailyNotes">ملاحظات (اختياري)</label>
+          <input type="text" id="dailyNotes" inputmode="text" autocomplete="off" placeholder="أي ملاحظات إضافية عن البند..." />
+        </div>
+
+        <button type="button" class="btn btn-success btn-block" style="padding:12px; font-size:1.05rem;" onclick="addDailyItem()">
+          حفظ البند في المستخلص
+        </button>
+      </div>
+    </div>
+
+    <!-- تبويب 2: عرض المستخلص والتصدير -->
+    <div id="tab-extract" class="tab-panel">
+      <div class="card">
+        <div class="grid-3 no-print" style="margin-bottom:12px; align-items:end;">
+          <div>
+            <label for="extractSite">اختر الموقع</label>
+            <select id="extractSite" onchange="renderExtract()"></select>
+          </div>
+          <div>
+            <label for="extractEng">تصفية حسب المهندس</label>
+            <select id="extractEng" onchange="renderExtract()"></select>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-excel" style="flex:1;" onclick="exportToExcel()">تصدير Excel</button>
+            <button type="button" class="btn btn-primary" style="flex:1;" onclick="window.print()">طباعة / PDF</button>
+          </div>
+        </div>
+
+        <div class="site-info-banner">
+          <div class="info-item">اسم الموقع: <span id="infoSiteName">---</span></div>
+          <div class="info-item">المكان: <span id="infoSiteLoc">---</span></div>
+          <div class="info-item">تاريخ المستخلص: <span id="infoDate">---</span></div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ت</th>
+                <th>التاريخ</th>
+                <th>المهندس</th>
+                <th>وصف البند</th>
+                <th>الوحدة</th>
+                <th>الكمية</th>
+                <th>سعر الوحدة</th>
+                <th>الإجمالي</th>
+                <th>ملاحظات</th>
+                <th class="no-print">إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="extractTableBody">
+              <tr><td colspan="10" class="empty-msg">اختر موقعاً لعرض المستخلص</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="total-bar">
+          <div>عدد البنود: <span id="totalCount">0</span></div>
+          <div>إجمالي المستخلص: <span id="grandTotal">0.00 د.ل</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- تبويب 3: صفحة مستقلة لإدارة المواقع والمهندسين وتصدير ملف خاص لكل مهندس -->
+    <div id="tab-settings" class="tab-panel">
+      <div class="grid-2">
+        <!-- إدارة المهندسين -->
+        <div class="card">
+          <h2>1) إضافة المهندسين</h2>
+          <div class="form-group">
+            <label for="engNameInput">اسم المهندس</label>
+            <input type="text" id="engNameInput" inputmode="text" autocomplete="off" placeholder="مثال: أحمد" />
+          </div>
+          <button type="button" class="btn btn-success btn-block" onclick="addEngineer()">حفظ المهندس</button>
+          <ul id="engineersList" class="list-items"></ul>
+        </div>
+
+        <!-- إدارة المواقع وربطها بمهندس أو أكثر -->
+        <div class="card">
+          <h2>2) إضافة المواقع وتحديد المهندسين المشرفين</h2>
+          <div class="form-group">
+            <label for="siteNameInput">اسم الموقع</label>
+            <input type="text" id="siteNameInput" inputmode="text" autocomplete="off" placeholder="مثال: ولكير أو ميناء بنغازي" />
+          </div>
+          <div class="form-group">
+            <label for="siteLocInput">المكان / العنوان</label>
+            <input type="text" id="siteLocInput" inputmode="text" autocomplete="off" placeholder="مثال: بنغازي" />
+          </div>
+          <div class="form-group">
+            <label>المهندسون المشرفون على هذا الموقع (يمكن اختيار أكثر من مهندس)</label>
+            <div id="siteEngCheckboxes" class="checkbox-grid">
+              <span style="color:var(--muted); font-size:0.88rem;">أضف مهندساً أولاً لتتمكن من ربطه بالموقع</span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-block" onclick="addSite()">حفظ الموقع</button>
+          <ul id="sitesList" class="list-items"></ul>
+        </div>
+      </div>
+
+      <div class="card share-box">
+        <h2 style="color:var(--accent); border-color:#a7f3d0;">إرسال نسخة خاصة لكل مهندس</h2>
+        <p style="margin:0 0 8px; font-size:0.92rem;">
+          من قائمة المهندسين بالأعلى، اضغط زر <strong>«تصدير ملف خاص»</strong> بجانب اسم أي مهندس (مثل أحمد أو عصام). سيتم تنزيل ملف HTML مستقل باسم المهندس يحتوي فقط على <strong>المواقع المسموح له بالتحكم فيها</strong> واسمه هو فقط، ولا يمكنه رؤية أو تعديل مواقع غيره.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- ENGINEER_CONFIG_MARKER -->
+  <script>
+    const LOCKED_ENGINEER = null; // عند تصدير ملف خاص لمهندس، يتم تعبئة بياناته هنا تلقائياً
+  </script>
+
+  <script>
+    const IS_LOCKED = Boolean(LOCKED_ENGINEER && LOCKED_ENGINEER.engineer);
+    const STORAGE_KEY = IS_LOCKED
+      ? "electrical_extracts_eng_" + LOCKED_ENGINEER.engineer.id
+      : "electrical_extracts_data_v2";
+
+    let state = { sites: [], engineers: [], items: [] };
+
+    function loadState() {
+      if (IS_LOCKED) {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const savedItems = raw ? JSON.parse(raw).items : [];
+          state = {
+            engineers: [LOCKED_ENGINEER.engineer],
+            sites: Array.isArray(LOCKED_ENGINEER.sites) ? LOCKED_ENGINEER.sites : [],
+            items: Array.isArray(savedItems) ? savedItems : (Array.isArray(LOCKED_ENGINEER.items) ? LOCKED_ENGINEER.items : [])
+          };
+        } catch (e) {
+          state = {
+            engineers: [LOCKED_ENGINEER.engineer],
+            sites: LOCKED_ENGINEER.sites || [],
+            items: LOCKED_ENGINEER.items || []
+          };
+        }
+        return;
+      }
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("electrical_extracts_data_v1");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            sites: (Array.isArray(parsed.sites) ? parsed.sites : []).map(s => ({
+              ...s,
+              engineerIds: Array.isArray(s.engineerIds) ? s.engineerIds : []
+            })),
+            engineers: Array.isArray(parsed.engineers) ? parsed.engineers : [],
+            items: Array.isArray(parsed.items) ? parsed.items : []
+          };
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const now = new Date().toLocaleTimeString("ar-LY", { hour: "2-digit", minute: "2-digit" });
+        document.getElementById("saveStatus").textContent = "تم الحفظ تلقائياً (" + now + ")";
+      } catch (e) {
+        document.getElementById("saveStatus").textContent = "تعذر الحفظ المحلي";
+      }
+    }
+
+    function applyLockUI() {
+      if (!IS_LOCKED) return;
+      document.getElementById("headerSubtitle").textContent =
+        "نسخة خاصة بالمهندس: " + LOCKED_ENGINEER.engineer.name + " (المواقع المخصصة فقط)";
+      document.getElementById("roleBadge").innerHTML =
+        `<span class="eng-badge">مهندس: ${escapeHtml(LOCKED_ENGINEER.engineer.name)}</span>`;
+      const settingsBtn = document.getElementById("btn-tab-settings");
+      if (settingsBtn) settingsBtn.style.display = "none";
+      const engSelect = document.getElementById("dailyEng");
+      engSelect.disabled = true;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function switchTab(tabName, btn) {
+      if (IS_LOCKED && tabName === "settings") return;
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + tabName).classList.add("active");
+      if (btn) btn.classList.add("active");
+      if (tabName === "extract") renderExtract();
+    }
+
+    function todayStr() {
+      return new Date().toISOString().split("T")[0];
+    }
+
+    function addEngineer() {
+      const input = document.getElementById("engNameInput");
+      const name = input.value.trim();
+      if (!name) return showToast("اكتب اسم المهندس أولاً");
+      state.engineers.push({ id: "e_" + Date.now() + "_" + Math.random().toString(16).slice(2, 5), name });
+      input.value = "";
+      saveState();
+      refreshAll();
+      showToast("تم حفظ المهندس: " + name);
+    }
+
+    function editEngineer(id) {
+      const e = state.engineers.find(x => x.id === id);
+      if (!e) return;
+      const name = prompt("تعديل اسم المهندس:", e.name);
+      if (name === null || !name.trim()) return;
+      e.name = name.trim();
+      saveState();
+      refreshAll();
+      showToast("تم تحديث اسم المهندس");
+    }
+
+    function deleteEngineer(id) {
+      if (!confirm("هل تريد حذف هذا المهندس؟")) return;
+      state.engineers = state.engineers.filter(e => e.id !== id);
+      state.sites.forEach(s => {
+        s.engineerIds = (s.engineerIds || []).filter(eid => eid !== id);
+      });
+      saveState();
+      refreshAll();
+      showToast("تم حذف المهندس");
+    }
+
+    function getCheckedEngineerIds() {
+      return Array.from(document.querySelectorAll('#siteEngCheckboxes input[type="checkbox"]:checked'))
+        .map(cb => cb.value);
+    }
+
+    function addSite() {
+      const name = document.getElementById("siteNameInput").value.trim();
+      const loc = document.getElementById("siteLocInput").value.trim();
+      if (!name) return showToast("اكتب اسم الموقع أولاً");
+      const engineerIds = getCheckedEngineerIds();
+      state.sites.push({
+        id: "s_" + Date.now() + "_" + Math.random().toString(16).slice(2, 5),
+        name,
+        location: loc || "غير محدد",
+        engineerIds
+      });
+      document.getElementById("siteNameInput").value = "";
+      document.getElementById("siteLocInput").value = "";
+      document.querySelectorAll('#siteEngCheckboxes input[type="checkbox"]').forEach(cb => cb.checked = false);
+      saveState();
+      refreshAll();
+      showToast("تم حفظ الموقع: " + name);
+    }
+
+    function editSiteEngineers(siteId) {
+      const site = state.sites.find(s => s.id === siteId);
+      if (!site) return;
+      if (!state.engineers.length) return showToast("أضف مهندسين أولاً");
+      const currentNames = (site.engineerIds || [])
+        .map(id => (state.engineers.find(e => e.id === id) || {}).name)
+        .filter(Boolean)
+        .join("، ");
+      const menu = state.engineers.map((e, i) => `${i + 1}) ${e.name}`).join("\n");
+      const ans = prompt(
+        `المهندسون الحاليون لموقع (${site.name}): ${currentNames || "لا يوجد"}\n\nاكتب أرقام المهندسين مفصولة بفاصلة (مثال: 1,2):\n${menu}`,
+        ""
+      );
+      if (ans === null) return;
+      const indices = ans.split(",").map(x => parseInt(x.trim(), 10) - 1)
+        .filter(idx => !isNaN(idx) && idx >= 0 && idx < state.engineers.length);
+      site.engineerIds = Array.from(new Set(indices.map(idx => state.engineers[idx].id)));
+      saveState();
+      refreshAll();
+      showToast("تم تحديث المهندسين المشرفين على الموقع");
+    }
+
+    function editSite(id) {
+      const s = state.sites.find(x => x.id === id);
+      if (!s) return;
+      const name = prompt("تعديل اسم الموقع:", s.name);
+      if (name === null) return;
+      const loc = prompt("تعديل المكان / العنوان:", s.location);
+      if (loc === null) return;
+      if (name.trim()) s.name = name.trim();
+      s.location = loc.trim() || "غير محدد";
+      saveState();
+      refreshAll();
+      showToast("تم تحديث بيانات الموقع");
+    }
+
+    function deleteSite(id) {
+      if (!confirm("هل تريد حذف هذا الموقع؟")) return;
+      state.sites = state.sites.filter(s => s.id !== id);
+      saveState();
+      refreshAll();
+      showToast("تم حذف الموقع");
+    }
+
+    function exportEngineerFile(engId) {
+      const eng = state.engineers.find(e => e.id === engId);
+      if (!eng) return;
+      const allowedSites = state.sites.filter(s => Array.isArray(s.engineerIds) && s.engineerIds.includes(engId));
+      if (!allowedSites.length) {
+        return showToast(`اربط المهندس (${eng.name}) بموقع واحد على الأقل أولاً`);
+      }
+      const allowedSiteIds = new Set(allowedSites.map(s => s.id));
+      const allowedItems = state.items.filter(i => allowedSiteIds.has(i.siteId));
+
+      const payload = {
+        engineer: eng,
+        sites: allowedSites,
+        items: allowedItems
+      };
+
+      const fullHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const markerRegex = /const\s+LOCKED_ENGINEER\s*=\s*null;[^\n]*/;
+      if (!markerRegex.test(fullHtml)) {
+        return showToast("تعذر إنشاء النسخة الخاصة");
+      }
+      const personalizedHtml = fullHtml.replace(
+        markerRegex,
+        `const LOCKED_ENGINEER = ${JSON.stringify(payload)};`
+      );
+
+      const blob = new Blob([personalizedHtml], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `مستخلصات_${eng.name.replace(/\s+/g, "_")}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`تم تنزيل ملف خاص بالمهندس: ${eng.name}`);
+    }
+
+    function updateLiveTotal() {
+      const qty = parseFloat(document.getElementById("dailyQty").value) || 0;
+      const price = parseFloat(document.getElementById("dailyPrice").value) || 0;
+      document.getElementById("dailyLiveTotal").value =
+        (qty * price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " د.ل";
+    }
+
+    function addDailyItem() {
+      const siteId = document.getElementById("dailySite").value;
+      const engId = IS_LOCKED ? LOCKED_ENGINEER.engineer.id : document.getElementById("dailyEng").value;
+      const date = document.getElementById("dailyDate").value || todayStr();
+      const desc = document.getElementById("dailyDesc").value.trim();
+      const unit = document.getElementById("dailyUnit").value;
+      const qty = parseFloat(document.getElementById("dailyQty").value);
+      const price = parseFloat(document.getElementById("dailyPrice").value);
+      const notes = document.getElementById("dailyNotes").value.trim();
+
+      if (!siteId) return showToast("لا يوجد موقع متاح. أضف موقعاً من صفحة إدارة المواقع والمهندسين.");
+      if (!engId) return showToast("أضف مهندساً أولاً من صفحة إدارة المواقع والمهندسين.");
+      if (!desc) return showToast("الرجاء إدخال وصف البند");
+      if (isNaN(qty) || qty <= 0) return showToast("الرجاء إدخال كمية صحيحة");
+      if (isNaN(price) || price < 0) return showToast("الرجاء إدخال سعر وحدة صحيح");
+
+      state.items.push({
+        id: "i_" + Date.now() + "_" + Math.random().toString(16).slice(2, 6),
+        siteId, engId, date, desc, unit, qty, price,
+        total: Math.round(qty * price * 100) / 100,
+        notes
+      });
+
+      document.getElementById("dailyDesc").value = "";
+      document.getElementById("dailyQty").value = "";
+      document.getElementById("dailyPrice").value = "";
+      document.getElementById("dailyNotes").value = "";
+      updateLiveTotal();
+      saveState();
+      refreshAll(siteId, engId);
+      showToast("تم حفظ البند في المستخلص");
+    }
+
+    function deleteItem(id) {
+      if (!confirm("هل أنت متأكد من حذف هذا البند؟")) return;
+      state.items = state.items.filter(i => i.id !== id);
+      saveState();
+      refreshAll();
+      showToast("تم حذف البند");
+    }
+
+    function refreshAll(selectSiteId = null, selectEngId = null) {
+      document.getElementById("countSites").textContent = state.sites.length;
+      document.getElementById("countEngs").textContent = state.engineers.length;
+      document.getElementById("countItems").textContent = state.items.length;
+
+      const dailySite = document.getElementById("dailySite");
+      const extractSite = document.getElementById("extractSite");
+      const targetSite = selectSiteId || dailySite.value || (state.sites[0] && state.sites[0].id) || "";
+
+      const siteOpts = state.sites.length
+        ? state.sites.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join("")
+        : `<option value="">-- لا توجد مواقع --</option>`;
+
+      dailySite.innerHTML = siteOpts;
+      extractSite.innerHTML = siteOpts;
+      if (state.sites.some(s => s.id === targetSite)) {
+        dailySite.value = targetSite;
+        extractSite.value = targetSite;
+      }
+
+      const dailyEng = document.getElementById("dailyEng");
+      const extractEng = document.getElementById("extractEng");
+      const prevExtractEng = extractEng.value || "ALL";
+      const targetEng = selectEngId || dailyEng.value || (state.engineers[0] && state.engineers[0].id) || "";
+
+      dailyEng.innerHTML = state.engineers.length
+        ? state.engineers.map(e => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join("")
+        : `<option value="">-- لا يوجد مهندسون --</option>`;
+
+      extractEng.innerHTML = IS_LOCKED
+        ? `<option value="${LOCKED_ENGINEER.engineer.id}">${escapeHtml(LOCKED_ENGINEER.engineer.name)}</option>`
+        : `<option value="ALL">الكل</option>` +
+          state.engineers.map(e => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join("");
+
+      if (state.engineers.some(e => e.id === targetEng)) dailyEng.value = targetEng;
+      if (IS_LOCKED) {
+        dailyEng.value = LOCKED_ENGINEER.engineer.id;
+        extractEng.value = LOCKED_ENGINEER.engineer.id;
+      } else if (prevExtractEng === "ALL" || state.engineers.some(e => e.id === prevExtractEng)) {
+        extractEng.value = prevExtractEng;
+      }
+
+      if (!IS_LOCKED) {
+        const cbContainer = document.getElementById("siteEngCheckboxes");
+        cbContainer.innerHTML = state.engineers.length
+          ? state.engineers.map(e => `
+              <label class="checkbox-chip">
+                <input type="checkbox" value="${e.id}" />
+                ${escapeHtml(e.name)}
+              </label>`).join("")
+          : `<span style="color:var(--muted); font-size:0.88rem;">أضف مهندساً أولاً لتتمكن من ربطه بالموقع</span>`;
+
+        document.getElementById("engineersList").innerHTML = state.engineers.length
+          ? state.engineers.map(e => {
+              const countSites = state.sites.filter(s => (s.engineerIds || []).includes(e.id)).length;
+              return `
+                <li>
+                  <div class="li-info">
+                    <strong>${escapeHtml(e.name)}</strong><br>
+                    <small style="color:var(--muted)">المواقع المسندة إليه: ${countSites}</small>
+                  </div>
+                  <div class="li-actions">
+                    <button type="button" class="btn btn-excel btn-sm" onclick="exportEngineerFile('${e.id}')">تصدير ملف خاص</button>
+                    <button type="button" class="btn btn-warning btn-sm" onclick="editEngineer('${e.id}')">تعديل</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="deleteEngineer('${e.id}')">حذف</button>
+                  </div>
+                </li>`;
+            }).join("")
+          : `<li class="empty-msg" style="justify-content:center">لا يوجد مهندسون مضافون بعد</li>`;
+
+        document.getElementById("sitesList").innerHTML = state.sites.length
+          ? state.sites.map(s => {
+              const engNames = (s.engineerIds || [])
+                .map(id => (state.engineers.find(e => e.id === id) || {}).name)
+                .filter(Boolean);
+              const pills = engNames.length
+                ? engNames.map(n => `<span class="pill">${escapeHtml(n)}</span>`).join("")
+                : `<span style="color:var(--muted); font-size:0.8rem;">بدون مهندس محدد</span>`;
+              return `
+                <li>
+                  <div class="li-info">
+                    <strong>${escapeHtml(s.name)}</strong>
+                    <small style="color:var(--muted)"> - ${escapeHtml(s.location)}</small><br>
+                    ${pills}
+                  </div>
+                  <div class="li-actions">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="editSiteEngineers('${s.id}')">المهندسون</button>
+                    <button type="button" class="btn btn-warning btn-sm" onclick="editSite('${s.id}')">تعديل</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="deleteSite('${s.id}')">حذف</button>
+                  </div>
+                </li>`;
+            }).join("")
+          : `<li class="empty-msg" style="justify-content:center">لا توجد مواقع مضافة بعد</li>`;
+      }
+
+      renderExtract();
+    }
+
+    function getFilteredExtract() {
+      const siteId = document.getElementById("extractSite").value;
+      const engId = document.getElementById("extractEng").value;
+      const site = state.sites.find(s => s.id === siteId);
+      const rows = state.items
+        .filter(i => i.siteId === siteId && (engId === "ALL" || i.engId === engId))
+        .sort((a, b) => a.date.localeCompare(b.date));
+      return { site, rows };
+    }
+
+    function renderExtract() {
+      const { site, rows } = getFilteredExtract();
+      document.getElementById("infoSiteName").textContent = site ? site.name : "---";
+      document.getElementById("infoSiteLoc").textContent = site ? site.location : "---";
+      document.getElementById("infoDate").textContent = todayStr();
+
+      const tbody = document.getElementById("extractTableBody");
+      if (!site || rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="empty-msg">لا توجد بنود مسجلة لهذا الموقع حالياً</td></tr>`;
+        document.getElementById("totalCount").textContent = "0";
+        document.getElementById("grandTotal").textContent = "0.00 د.ل";
+        return;
+      }
+
+      let grand = 0;
+      tbody.innerHTML = rows.map((row, idx) => {
+        grand += row.total;
+        const eng = state.engineers.find(e => e.id === row.engId);
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${escapeHtml(row.date)}</td>
+            <td>${escapeHtml(eng ? eng.name : "غير معروف")}</td>
+            <td style="text-align:right">${escapeHtml(row.desc)}</td>
+            <td>${escapeHtml(row.unit)}</td>
+            <td>${row.qty}</td>
+            <td>${row.price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td><strong>${row.total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></td>
+            <td>${escapeHtml(row.notes || "-")}</td>
+            <td class="no-print"><button type="button" class="btn btn-danger btn-sm" onclick="deleteItem('${row.id}')">حذف</button></td>
+          </tr>`;
+      }).join("");
+
+      document.getElementById("totalCount").textContent = rows.length;
+      document.getElementById("grandTotal").textContent =
+        grand.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " د.ل";
+    }
+
+    function exportToExcel() {
+      const { site, rows } = getFilteredExtract();
+      if (!site || rows.length === 0) return showToast("لا توجد بنود لتصديرها");
+      if (typeof XLSX === "undefined") return showToast("تعذر تحميل مكتبة Excel");
+
+      const data = [
+        ["مستخلص الأعمال الكهربائية"],
+        ["اسم الموقع:", site.name, "", "المكان:", site.location, "", "التاريخ:", todayStr()],
+        [],
+        ["ت", "التاريخ", "المهندس", "وصف البند", "الوحدة", "الكمية", "سعر الوحدة", "الإجمالي", "ملاحظات"]
+      ];
+      let grand = 0;
+      rows.forEach((row, idx) => {
+        grand += row.total;
+        const eng = state.engineers.find(e => e.id === row.engId);
+        data.push([idx + 1, row.date, eng ? eng.name : "غير معروف", row.desc, row.unit, row.qty, row.price, row.total, row.notes || ""]);
+      });
+      data.push([]);
+      data.push(["الإجمالي الكلي للمستخلص", "", "", "", "", "", "", grand, "د.ل"]);
+
+      const ws = XLSX.utils.aoa_to_sheet(data);
+      ws["!cols"] = [{ wch: 6 }, { wch: 13 }, { wch: 18 }, { wch: 35 }, { wch: 12 }, { wch: 10 }, { wch: 13 }, { wch: 14 }, { wch: 22 }];
+      ws["!merges"] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } },
+        { s: { r: data.length - 1, c: 0 }, e: { r: data.length - 1, c: 6 } }
+      ];
+      const wb = XLSX.utils.book_new();
+      wb.Workbook = { Views: [{ RTL: true }] };
+      XLSX.utils.book_append_sheet(wb, ws, "المستخلص");
+      XLSX.writeFile(wb, `مستخلص_${site.name.replace(/\s+/g, "_")}_${todayStr()}.xlsx`);
+      showToast("تم تصدير ملف Excel");
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `backup_extracts_${todayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("تم تحميل النسخة الاحتياطية");
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.sites) && Array.isArray(parsed.engineers) && Array.isArray(parsed.items)) {
+            state = parsed;
+            saveState();
+            refreshAll();
+            showToast("تمت استعادة البيانات");
+          } else {
+            showToast("صيغة الملف غير صحيحة");
+          }
+        } catch (err) {
+          showToast("خطأ في قراءة الملف");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    loadState();
+    applyLockUI();
+    document.getElementById("dailyDate").value = todayStr();
+    refreshAll();
+  </script>
+</body>
+</html>
